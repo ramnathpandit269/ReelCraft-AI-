@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --color-canvas: #F7F7F5;
+  --color-surface: #FFFFFF;
+  --color-border: #E5E5E0;
+  --color-ink: #141413;
+  --color-muted: #5F5F5A;
+  --color-brand: #E14D2A;
+  --color-success: #15803D;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family:
+    'Inter',
+    'Noto Sans Devanagari',
+    'Noto Sans Bengali',
+    'Noto Sans Telugu',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
+html[lang='ur'],
+html[dir='rtl'] {
+  font-family: 'Noto Nastaliq Urdu', 'Inter', system-ui, serif;
+}
+
+html[lang='ur'] body {
+  line-height: 1.9;
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "ReelCraft AI",
+  "description": "Faceless viral Reel template and auto-editor for Indian creators and shopkeepers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

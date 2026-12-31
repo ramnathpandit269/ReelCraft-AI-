@@ -1,0 +1,12 @@
+{
+  "appId": "com.reelcraft.ai",
+  "appName": "ReelCraft AI",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#F7F7F5",
+    "allowMixedContent": false
+  }
+}
