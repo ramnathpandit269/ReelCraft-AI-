@@ -63,6 +63,8 @@ fun AccountScreen(
     onSaveBrandKit: (BrandKit) -> Unit,
     sgiLabelEnabled: Boolean,
     onSgiToggle: (Boolean) -> Unit,
+    googleDriveBackupEnabled: Boolean,
+    onGoogleDriveBackupToggle: (Boolean) -> Unit,
     onOpenLanguageSheet: () -> Unit,
     onAccountDeleted: () -> Unit,
     modifier: Modifier = Modifier,
@@ -141,7 +143,7 @@ fun AccountScreen(
                             fontSize = 14.sp,
                         )
                         Text(
-                            text = "₹${wallet?.balanceCredits ?: 120}",
+                            text = "₹${wallet?.balanceInr ?: 0}",
                             color = StudioInk,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
@@ -218,32 +220,41 @@ fun AccountScreen(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                     )
-                    transactions.forEachIndexed { idx, tx ->
-                        if (idx > 0) HorizontalDivider(color = StudioBorder)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                    if (transactions.isEmpty()) {
+                        Text(
+                            text = langState.t("account.transactions_empty"),
+                            color = StudioMuted,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(vertical = 6.dp),
+                        )
+                    } else {
+                        transactions.forEachIndexed { idx, tx ->
+                            if (idx > 0) HorizontalDivider(color = StudioBorder)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = tx.localizedLabel(langState.lang),
+                                        color = StudioInk,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                    Text(
+                                        text = tx.date,
+                                        color = StudioMuted,
+                                        fontSize = 11.sp,
+                                    )
+                                }
                                 Text(
-                                    text = tx.localizedLabel(langState.lang),
-                                    color = StudioInk,
+                                    text = "${if (tx.isCredit) "+" else "-"}₹${tx.amountInr}",
+                                    color = if (tx.isCredit) StudioSuccess else StudioInk,
                                     fontSize = 13.sp,
-                                    fontWeight = FontWeight.Medium,
-                                )
-                                Text(
-                                    text = tx.date,
-                                    color = StudioMuted,
-                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
                                 )
                             }
-                            Text(
-                                text = "${if (tx.isCredit) "+" else "-"}₹${tx.amountInr}",
-                                color = if (tx.isCredit) StudioSuccess else StudioInk,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
                         }
                     }
                 }
@@ -380,10 +391,82 @@ fun AccountScreen(
                             fontSize = 13.sp,
                         )
                         Text(
-                            text = ApiGateway.currentMode.name,
-                            color = StudioSuccess,
+                            text = langState.t(
+                                if (ApiGateway.isConfigured) {
+                                    "account.gateway_live"
+                                } else {
+                                    "account.gateway_unconnected"
+                                },
+                            ),
+                            color = if (ApiGateway.isConfigured) StudioSuccess else StudioMuted,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+        }
+
+        // Backup Section (Google Drive backup toggle)
+        item(key = "backup") {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("account_backup_card"),
+                shape = RoundedCornerShape(12.dp),
+                color = StudioSurface,
+                border = BorderStroke(1.dp, StudioBorder),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = langState.t("account.backup_title"),
+                        color = StudioInk,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = langState.t("account.drive_backup_label"),
+                                color = StudioInk,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = langState.t("account.drive_backup_desc"),
+                                color = StudioMuted,
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp,
+                            )
+                        }
+                        Switch(
+                            checked = googleDriveBackupEnabled,
+                            onCheckedChange = { enabled ->
+                                onGoogleDriveBackupToggle(enabled)
+                                Toast.makeText(
+                                    context,
+                                    langState.t(
+                                        if (enabled) {
+                                            "account.drive_backup_on_toast"
+                                        } else {
+                                            "account.drive_backup_off_toast"
+                                        },
+                                    ),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedTrackColor = StudioSuccess,
+                                checkedThumbColor = StudioSurface,
+                            ),
+                            modifier = Modifier.testTag("google_drive_backup_switch"),
                         )
                     }
                 }

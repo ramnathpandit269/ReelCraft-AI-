@@ -20,6 +20,29 @@ android {
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    val envMap = mutableMapOf<String, String>()
+    val dotEnv = rootProject.file(".env")
+    if (dotEnv.isFile) {
+      dotEnv.readLines().forEach { rawLine ->
+        val line = rawLine.trim()
+        if (line.isNotEmpty() && !line.startsWith("#") && line.contains("=")) {
+          val idx = line.indexOf("=")
+          val key = line.substring(0, idx).trim()
+          val value = line.substring(idx + 1).trim().trim('"', '\'')
+          if (key.isNotEmpty()) envMap[key] = value
+        }
+      }
+    }
+    fun publicConfigValue(name: String): String {
+      val raw = providers.gradleProperty(name).orNull
+        ?: System.getenv(name)
+        ?: envMap[name]
+        ?: ""
+      return raw.replace("\\", "\\\\").replace("\"", "\\\"")
+    }
+    buildConfigField("String", "SUPABASE_URL", "\"${publicConfigValue("SUPABASE_URL")}\"")
+    buildConfigField("String", "SUPABASE_ANON_KEY", "\"${publicConfigValue("SUPABASE_ANON_KEY")}\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -88,7 +111,9 @@ dependencies {
   // implementation(libs.androidx.navigation.compose)
   implementation(libs.androidx.room.ktx)
   implementation(libs.androidx.room.runtime)
-  // implementation(libs.coil.compose)
+  implementation(libs.coil.compose)
+  implementation(libs.androidx.media3.exoplayer)
+  implementation(libs.androidx.media3.ui)
   implementation(libs.converter.moshi)
   implementation(libs.firebase.ai)
   // Uncomment to use Firestore:

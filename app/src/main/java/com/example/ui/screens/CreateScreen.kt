@@ -66,7 +66,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.ApiGateway
-import com.example.data.DemoData
 import com.example.data.MediaThumbHelper
 import com.example.i18n.LocalLanguageState
 import com.example.model.BrandKit
@@ -78,9 +77,9 @@ import com.example.model.SlotMediaItem
 import com.example.model.TemplateItem
 import com.example.model.buildSlotsForTemplate
 import com.example.ui.components.BrandKitEditorSheet
+import com.example.ui.components.MediaThumbBox
 import com.example.ui.components.PreRenderCheckSheet
 import com.example.ui.components.ProCreateControlsCard
-import com.example.ui.components.TemplatePoster
 import com.example.ui.theme.StudioBorder
 import com.example.ui.theme.StudioBrand
 import com.example.ui.theme.StudioBrandSoft
@@ -107,7 +106,62 @@ fun CreateScreen(
     val scope = rememberCoroutineScope()
     val langState = LocalLanguageState.current
 
-    val activeTemplate = selectedTemplate ?: DemoData.templates.first()
+    val activeTemplate = selectedTemplate
+    if (activeTemplate == null) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(StudioCanvas)
+                .padding(16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = StudioSurface,
+                border = BorderStroke(1.dp, StudioBorder),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = langState.t("create.no_template_title"),
+                        color = StudioInk,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = langState.t("create.no_template_sub"),
+                        color = StudioMuted,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                    )
+                    Button(
+                        onClick = onBrowseTemplates,
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = StudioBrand,
+                            contentColor = StudioSurface,
+                        ),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("create_browse_live_templates"),
+                    ) {
+                        Text(
+                            text = langState.t("create.browse_live_templates"),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
 
     var draft by remember(activeTemplate.id) {
         mutableStateOf(
@@ -317,7 +371,12 @@ fun CreateScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                TemplatePoster(style = activeTemplate.posterStyle, compact = true)
+                                MediaThumbBox(
+                                    imageUrl = activeTemplate.thumbnailUrl ?: activeTemplate.previewUrl,
+                                    contentDescription = activeTemplate.localizedTitle(langState.lang),
+                                    compact = true,
+                                    modifier = Modifier.size(width = 48.dp, height = 74.dp),
+                                )
                                 Column(
                                     modifier = Modifier.weight(1f),
                                     verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -333,8 +392,8 @@ fun CreateScreen(
                                         color = StudioInk,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                                        lineHeight = 19.sp,
+                                        maxLines = 2,
                                     )
                                     val priceStr = if (draft.estimatedCostInr == 0) {
                                         langState.t("common.free")
@@ -679,6 +738,13 @@ fun CreateScreen(
                         onStageChanged = { stage -> renderStage = stage },
                     ).onSuccess { result ->
                         onRenderFinished(result.draft)
+                    }.onFailure {
+                        renderStage = null
+                        Toast.makeText(
+                            context,
+                            langState.t("create.render_unconfigured"),
+                            Toast.LENGTH_LONG,
+                        ).show()
                     }
                     isRendering = false
                 }
@@ -818,8 +884,9 @@ private fun SlotCard(
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else {
-                        TemplatePoster(
-                            style = template.posterStyle,
+                        MediaThumbBox(
+                            imageUrl = template.thumbnailUrl,
+                            contentDescription = "${langState.t("create.slot_label")} ${slot.label}",
                             compact = true,
                             modifier = Modifier.fillMaxSize(),
                         )

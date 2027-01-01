@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.i18n.LocalLanguageState
 import com.example.model.ReelDraft
-import com.example.ui.components.TemplatePoster
+import com.example.ui.components.MediaThumbBox
 import com.example.ui.theme.StudioBorder
 import com.example.ui.theme.StudioBrand
 import com.example.ui.theme.StudioCanvas
@@ -161,7 +161,12 @@ fun MyReelsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            TemplatePoster(style = reel.posterStyle, compact = true)
+                            MediaThumbBox(
+                                imageUrl = reel.thumbnailUrl ?: reel.videoUrl,
+                                contentDescription = reel.localizedTitle(langState.lang),
+                                compact = true,
+                                modifier = Modifier.size(width = 52.dp, height = 82.dp),
+                            )
                             Column(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),

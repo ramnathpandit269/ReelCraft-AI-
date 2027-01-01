@@ -70,14 +70,22 @@ data class TemplateItem(
     val priceCredits: Int,
     val isFreeStarter: Boolean = false,
     val isWatermarkFree: Boolean = true,
-    val posterStyle: PosterStyle,
-    val posterTag: String,
+    val posterStyle: PosterStyle = PosterStyle.TERRACOTTA_CUT,
+    val posterTag: String = "",
+    val previewUrl: String? = null,
+    val thumbnailUrl: String? = null,
 ) {
     fun localizedTitle(lang: LanguageCode): String =
-        title[lang] ?: title[LanguageCode.EN].orEmpty()
+        title[lang]?.takeIf { it.isNotBlank() }
+            ?: title[LanguageCode.HI]?.takeIf { it.isNotBlank() }
+            ?: title[LanguageCode.EN]?.takeIf { it.isNotBlank() }
+            ?: title.values.firstOrNull { it.isNotBlank() }.orEmpty()
 
     fun localizedSubtitle(lang: LanguageCode): String =
-        subtitle[lang] ?: subtitle[LanguageCode.EN].orEmpty()
+        subtitle[lang]?.takeIf { it.isNotBlank() }
+            ?: subtitle[LanguageCode.HI]?.takeIf { it.isNotBlank() }
+            ?: subtitle[LanguageCode.EN]?.takeIf { it.isNotBlank() }
+            ?: subtitle.values.firstOrNull { it.isNotBlank() }.orEmpty()
 }
 
 enum class ReelStatus {
@@ -94,24 +102,37 @@ data class ReelDraft(
     val durationSec: Int,
     val priceCredits: Int,
     val createdAt: String,
-    val posterStyle: PosterStyle,
-    val audioSearchKeyword: String = "upbeat desi commercial clap beat",
+    val posterStyle: PosterStyle = PosterStyle.TERRACOTTA_CUT,
+    val audioSearchKeyword: String = "",
     val scriptText: String = "",
     val videoLanguage: VideoLanguage = VideoLanguage.HINGLISH,
     val voiceStyle: VoiceStyle = VoiceStyle.FEMALE,
     val captionStyle: CaptionStyle = CaptionStyle.BOLD_POP,
     val aspectRatio: AspectRatioOption = AspectRatioOption.REELS_9_16,
     val brandKitEnabled: Boolean = false,
+    val videoUrl: String? = null,
+    val thumbnailUrl: String? = null,
+    val localUri: String? = null,
 ) {
     fun localizedTitle(lang: LanguageCode): String =
-        title[lang] ?: title[LanguageCode.EN].orEmpty()
+        title[lang]?.takeIf { it.isNotBlank() }
+            ?: title[LanguageCode.HI]?.takeIf { it.isNotBlank() }
+            ?: title[LanguageCode.EN]?.takeIf { it.isNotBlank() }
+            ?: title.values.firstOrNull { it.isNotBlank() }.orEmpty()
 }
 
+data class UserProfile(
+    val id: String,
+    val displayName: String,
+    val email: String,
+    val avatarUrl: String? = null,
+)
+
 data class UserWallet(
-    val balanceCredits: Int,
-    val currencyCode: String,
-    val freeExportsLeft: Int,
-    val totalCreated: Int,
+    val balanceInr: Int = 0,
+    val currencyCode: String = "INR",
+    val freeExportsLeft: Int = 0,
+    val totalCreated: Int = 0,
 )
 
 data class WalletTransaction(
@@ -122,7 +143,10 @@ data class WalletTransaction(
     val date: String,
 ) {
     fun localizedLabel(lang: LanguageCode): String =
-        label[lang] ?: label[LanguageCode.EN].orEmpty()
+        label[lang]?.takeIf { it.isNotBlank() }
+            ?: label[LanguageCode.HI]?.takeIf { it.isNotBlank() }
+            ?: label[LanguageCode.EN]?.takeIf { it.isNotBlank() }
+            ?: label.values.firstOrNull { it.isNotBlank() }.orEmpty()
 }
 
 enum class ExportAudioMode {

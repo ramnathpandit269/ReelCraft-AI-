@@ -101,10 +101,12 @@ import com.example.ui.theme.StudioInk
 import com.example.ui.theme.StudioMuted
 import com.example.ui.theme.StudioSuccess
 import com.example.ui.theme.StudioSurface
+import kotlinx.coroutines.launch
 
 private const val APP_PREFS = "reelcraft_prefs"
 private const val KEY_SGI_LABEL = "sgi_label_enabled"
-private const val KEY_SIGNED_IN_DEMO = "is_signed_in_demo"
+private const val KEY_DRIVE_BACKUP = "google_drive_backup_enabled"
+private const val KEY_SIGNED_IN = "is_signed_in_demo"
 private const val KEY_ONBOARDING_COMPLETE = "has_completed_onboarding"
 
 private enum class EntryGate {
@@ -128,7 +130,7 @@ fun ReelCraftApp() {
     var brandKit by remember { mutableStateOf(brandKitStore.load()) }
     var showSplash by remember { mutableStateOf(true) }
     var isSignedInDemo by remember {
-        mutableStateOf(prefs.getBoolean(KEY_SIGNED_IN_DEMO, false))
+        mutableStateOf(prefs.getBoolean(KEY_SIGNED_IN, false))
     }
     var hasCompletedOnboarding by remember {
         mutableStateOf(prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false))
@@ -145,7 +147,12 @@ fun ReelCraftApp() {
     var sgiLabelEnabled by remember {
         mutableStateOf(prefs.getBoolean(KEY_SGI_LABEL, true))
     }
+    var googleDriveBackupEnabled by remember {
+        mutableStateOf(prefs.getBoolean(KEY_DRIVE_BACKUP, false))
+    }
     var showLanguageSheet by remember { mutableStateOf(false) }
+
+    val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
 
     LaunchedEffect(isSignedInDemo, hasCompletedOnboarding) {
         if (isSignedInDemo && hasCompletedOnboarding) {
@@ -220,7 +227,7 @@ fun ReelCraftApp() {
                     EntryGate.AUTH -> {
                         AuthScreen(
                             onAuthVerified = {
-                                prefs.edit().putBoolean(KEY_SIGNED_IN_DEMO, true).apply()
+                                prefs.edit().putBoolean(KEY_SIGNED_IN, true).apply()
                                 isSignedInDemo = true
                                 onboardingStep = EntryGate.LANGUAGE_SETUP
                             },
@@ -326,7 +333,7 @@ fun ReelCraftApp() {
                                             modifier = Modifier.size(16.dp),
                                         )
                                         Text(
-                                            text = "₹${wallet?.balanceCredits ?: 0}",
+                                            text = "₹${wallet?.balanceInr ?: 0}",
                                             color = StudioInk,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
@@ -551,7 +558,7 @@ fun ReelCraftApp() {
                                     lastRenderedReel = finishedDraft
                                     wallet = wallet?.let { current ->
                                         current.copy(
-                                            balanceCredits = (current.balanceCredits - finishedDraft.priceCredits)
+                                            balanceInr = (current.balanceInr - finishedDraft.priceCredits)
                                                 .coerceAtLeast(0),
                                             totalCreated = current.totalCreated + 1,
                                         )
@@ -582,6 +589,7 @@ fun ReelCraftApp() {
                                 onOpenExport = { reel -> activeExportReel = reel },
                                 onDeleteReel = { target ->
                                     reels = reels.filterNot { it.id == target.id }
+                                    coroutineScope.launch { ApiGateway.deleteReel(target.id) }
                                 },
                                 onCreateFirst = { activeTab = AppTab.HOME },
                             )
@@ -598,6 +606,11 @@ fun ReelCraftApp() {
                                     sgiLabelEnabled = enabled
                                     prefs.edit().putBoolean(KEY_SGI_LABEL, enabled).apply()
                                 },
+                                googleDriveBackupEnabled = googleDriveBackupEnabled,
+                                onGoogleDriveBackupToggle = { enabled ->
+                                    googleDriveBackupEnabled = enabled
+                                    prefs.edit().putBoolean(KEY_DRIVE_BACKUP, enabled).apply()
+                                },
                                 onOpenLanguageSheet = { showLanguageSheet = true },
                                 onAccountDeleted = {
                                     reels = emptyList()
@@ -608,14 +621,14 @@ fun ReelCraftApp() {
                                     brandKit = BrandKit()
                                     brandKitStore.clear()
                                     wallet = UserWallet(
-                                        balanceCredits = 0,
+                                        balanceInr = 0,
                                         currencyCode = "INR",
                                         freeExportsLeft = 0,
                                         totalCreated = 0,
                                     )
                                     activeTab = AppTab.HOME
                                     prefs.edit()
-                                        .putBoolean(KEY_SIGNED_IN_DEMO, false)
+                                        .putBoolean(KEY_SIGNED_IN, false)
                                         .putBoolean(KEY_ONBOARDING_COMPLETE, false)
                                         .apply()
                                     isSignedInDemo = false

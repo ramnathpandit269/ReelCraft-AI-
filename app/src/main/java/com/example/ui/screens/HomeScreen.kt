@@ -246,34 +246,44 @@ fun HomeScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Text(
                             text = langState.t("home.empty_title"),
                             color = StudioInk,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
                         )
-                        Button(
-                            onClick = {
-                                searchQuery = ""
-                                selectedCategory = null
-                            },
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = StudioInk,
-                                contentColor = StudioSurface,
-                            ),
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .testTag("reset_filter_button"),
-                        ) {
+                        if (searchQuery.isBlank() && selectedCategory == null) {
                             Text(
-                                text = langState.t("home.empty_reset"),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                text = langState.t("home.empty_no_templates_sub"),
+                                color = StudioMuted,
+                                fontSize = 12.sp,
+                                lineHeight = 17.sp,
+                                textAlign = TextAlign.Center,
                             )
+                        } else {
+                            Button(
+                                onClick = {
+                                    searchQuery = ""
+                                    selectedCategory = null
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = StudioInk,
+                                    contentColor = StudioSurface,
+                                ),
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("reset_filter_button"),
+                            ) {
+                                Text(
+                                    text = langState.t("home.empty_reset"),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
                         }
                     }
                 }
@@ -288,7 +298,6 @@ fun HomeScreen(
                 TemplateCard(
                     template = tpl,
                     onPreview = { previewTemplate = it },
-                    onUse = onUseTemplate,
                     modifier = Modifier.padding(
                         start = if (isStart) 12.dp else 0.dp,
                         end = if (isStart) 0.dp else 12.dp,
@@ -327,25 +336,7 @@ private fun SkeletonTemplateCard(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(9f / 16f)
-                    .shimmerBlock(RoundedCornerShape(10.dp)),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.8f)
-                    .height(14.dp)
-                    .shimmerBlock(RoundedCornerShape(4.dp)),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.55f)
-                    .height(11.dp)
-                    .shimmerBlock(RoundedCornerShape(4.dp)),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .shimmerBlock(RoundedCornerShape(10.dp)),
+                    .shimmerBlock(RoundedCornerShape(12.dp)),
             )
         }
     }

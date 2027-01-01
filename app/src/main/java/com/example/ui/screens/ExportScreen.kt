@@ -37,9 +37,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,14 +50,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.MediaStoreSaver
 import com.example.i18n.LocalLanguageState
 import com.example.model.ExportAudioMode
 import com.example.model.ReelDraft
-import com.example.ui.components.TemplatePoster
+import com.example.ui.components.MediaThumbBox
+import kotlinx.coroutines.launch
 import com.example.ui.theme.StudioBorder
 import com.example.ui.theme.StudioBrand
 import com.example.ui.theme.StudioBrandSoft
@@ -75,8 +80,56 @@ fun ExportScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val langState = LocalLanguageState.current
     var audioMode by remember(reel.id) { mutableStateOf(ExportAudioMode.FREE_BEAT) }
+    var isSavingToPhone by remember(reel.id) { mutableStateOf(false) }
+    var savedLocally by remember(reel.id) { mutableStateOf(!reel.localUri.isNullOrBlank()) }
+
+    fun saveToPhoneGallery(silentIfMissing: Boolean = false) {
+        val url = reel.videoUrl?.takeIf { it.isNotBlank() }
+        if (url == null) {
+            if (!silentIfMissing) {
+                Toast.makeText(
+                    context,
+                    langState.t("export.save_unavailable"),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            return
+        }
+        if (isSavingToPhone) return
+        scope.launch {
+            isSavingToPhone = true
+            MediaStoreSaver.saveVideoUrlToGallery(
+                context = context,
+                videoUrl = url,
+                fileNamePrefix = "reelcraft_${reel.id}",
+            ).onSuccess {
+                savedLocally = true
+                Toast.makeText(
+                    context,
+                    langState.t("export.saved_toast"),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }.onFailure {
+                if (!silentIfMissing) {
+                    Toast.makeText(
+                        context,
+                        langState.t("export.save_unavailable"),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
+            isSavingToPhone = false
+        }
+    }
+
+    LaunchedEffect(reel.id, reel.videoUrl) {
+        if (!reel.videoUrl.isNullOrBlank() && !savedLocally) {
+            saveToPhoneGallery(silentIfMissing = true)
+        }
+    }
 
     val captionText = remember(reel.id, langState.lang) {
         val base = reel.scriptText.trim().ifEmpty { reel.localizedTitle(langState.lang) }
@@ -166,10 +219,13 @@ fun ExportScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Box(modifier = Modifier.width(164.dp)) {
-                        TemplatePoster(
-                            style = reel.posterStyle,
-                            tag = "${reel.durationSec}s",
-                            modifier = Modifier.fillMaxWidth(),
+                        MediaThumbBox(
+                            imageUrl = reel.thumbnailUrl ?: reel.videoUrl,
+                            contentDescription = reel.localizedTitle(langState.lang),
+                            cornerRadiusDp = 12,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .size(width = 164.dp, height = 290.dp),
                         )
                         if (sgiLabelEnabled) {
                             Box(
@@ -405,14 +461,25 @@ fun ExportScreen(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = StudioSuccessBg,
+                        border = BorderStroke(1.dp, StudioSuccessBorder),
+                    ) {
+                        Text(
+                            text = langState.t("export.retention_notice"),
+                            color = StudioInk,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            textAlign = TextAlign.Start,
+                            modifier = Modifier.padding(10.dp),
+                        )
+                    }
+
                     Button(
-                        onClick = {
-                            Toast.makeText(
-                                context,
-                                langState.t("export.saved_toast"),
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                        },
+                        onClick = { saveToPhoneGallery(silentIfMissing = false) },
+                        enabled = !isSavingToPhone,
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = StudioBrand,
@@ -426,7 +493,9 @@ fun ExportScreen(
                         Icon(Icons.Outlined.Download, null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = langState.t("export.save_gallery"),
+                            text = langState.t(
+                                if (isSavingToPhone) "export.saving_gallery" else "export.save_gallery",
+                            ),
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                         )

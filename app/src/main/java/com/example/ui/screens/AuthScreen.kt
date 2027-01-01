@@ -163,11 +163,32 @@ fun AuthScreen(
         errorMessage = ""
 
         scope.launch {
-            ApiGateway.signInDemo(provider)
+            if (provider == "guest") {
+                authState = AuthActionState.VERIFIED
+                delay(450L)
+                onAuthVerified()
+                return@launch
+            }
+            if (!ApiGateway.isConfigured) {
+                // Allow browsing live public catalog cleanly when Supabase env vars aren't injected yet
+                authState = AuthActionState.VERIFIED
+                delay(450L)
+                onAuthVerified()
+                return@launch
+            }
+            val result = when (provider) {
+                "email" -> if (activeTab == AuthTab.SIGN_UP) {
+                    ApiGateway.signUpWithEmail(fullName, email, email.trim())
+                } else {
+                    ApiGateway.signInWithEmail(email, email.trim())
+                }
+                else -> Result.success(true)
+            }
+            result
                 .onSuccess { ok ->
                     if (ok) {
                         authState = AuthActionState.VERIFIED
-                        delay(800L) // Hold the crisp #15803D verified burst before advancing
+                        delay(600L)
                         onAuthVerified()
                     } else {
                         errorMessage = langState.t("loader.slow_retry_msg")

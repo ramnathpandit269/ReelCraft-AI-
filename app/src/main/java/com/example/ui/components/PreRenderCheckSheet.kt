@@ -117,7 +117,7 @@ fun PreRenderCheckSheet(
                             text = draft.selectedTemplate.localizedTitle(langState.lang),
                             color = StudioMuted,
                             fontSize = 12.sp,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -226,8 +226,9 @@ fun PreRenderCheckSheet(
                                                 modifier = Modifier.fillMaxSize(),
                                             )
                                         } else {
-                                            TemplatePoster(
-                                                style = draft.selectedTemplate.posterStyle,
+                                            MediaThumbBox(
+                                                imageUrl = draft.selectedTemplate.thumbnailUrl,
+                                                contentDescription = "${langState.t("create.slot_label")} ${idx + 1}",
                                                 compact = true,
                                                 modifier = Modifier.fillMaxSize(),
                                             )
